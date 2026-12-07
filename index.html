@@ -65,8 +65,10 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}td.num,
 .empty{text-align:center;color:var(--muted);padding:28px}
 .note{font-size:11px;color:var(--muted);line-height:1.55;margin:13px 2px 0}
 .badge{display:inline-block;padding:4px 8px;border-radius:20px;background:#edf4fb;color:#42678e;font-size:10px;font-weight:700}
+.row-actions{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px}
+.edit-btn{background:#eaf2fb;color:var(--navy);padding:8px 12px;min-height:36px}.edit-btn:hover{background:#d7e7f8}
 .delete{background:#fff0ef;color:var(--red);padding:8px 12px;min-height:36px}.delete:hover{background:#ffe1df}
-.delete:disabled,.primary:disabled,.secondary:disabled{opacity:.6;cursor:not-allowed}
+.edit-btn:disabled,.delete:disabled,.primary:disabled,.secondary:disabled{opacity:.6;cursor:not-allowed}
 .report-controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:14px;background:#f7fafe;border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
 .report-group{flex:1 1 220px;min-width:200px}
 .report-group label{margin:0 0 6px}
@@ -77,10 +79,10 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}td.num,
 .site-footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 30px}
 .modal-backdrop{position:fixed;inset:0;background:rgba(16,43,73,.48);display:grid;place-items:center;padding:16px;z-index:200}
 .modal-backdrop[hidden]{display:none}
-.modal-card{width:100%;max-width:390px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 18px 42px rgba(16,43,73,.25)}
+.modal-card{width:100%;max-width:420px;max-height:92vh;overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 18px 42px rgba(16,43,73,.25)}
 .modal-card h3{margin:0 0 8px;font-size:16px;color:var(--navy)}
 .modal-card p{margin:0 0 16px;font-size:13px;line-height:1.5;color:#41516a}
-.modal-actions{display:flex;justify-content:flex-end;gap:8px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .modal-danger{background:var(--red);color:#fff;min-height:40px;padding:10px 15px}
 .modal-danger:hover{background:#b23b3b}
 .report-period{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -118,7 +120,7 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}td.num,
  .breakdown-table tbody td:nth-child(2){grid-column:auto}
  tbody td:nth-child(7){grid-column:span 2;justify-content:flex-end;border-bottom:0;padding-bottom:2px}
  tbody td:nth-child(7):before{display:none}
- tbody td:nth-child(7) .delete{min-height:40px;padding:9px 16px;font-size:12px}
+ tbody td:nth-child(7) .delete,tbody td:nth-child(7) .edit-btn{min-height:40px;padding:9px 14px;font-size:12px}
  tbody tr td:last-child{border-bottom:0}
  .empty{display:block!important;grid-column:1/-1;text-align:center;padding:20px 8px}
 }
@@ -156,7 +158,7 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}td.num,
   <button type="button" data-nav="transactions" class="active" aria-current="page">Transactions</button>
   <button type="button" data-nav="month-wise">Month-wise Report</button>
   <button type="button" data-nav="monthly-summary">Monthly Summary</button>
-  <button type="button" data-nav="delete" class="menu-danger">Delete Transactions</button>
+  <button type="button" data-nav="delete" class="menu-danger">Edit / Delete Transactions</button>
   <hr class="menu-sep">
   <button type="button" data-nav="add-entry">Add Entry</button>
  </div>
@@ -168,10 +170,10 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}td.num,
 <section class="page-view" id="page-transactions" data-page="transactions">
  <div class="section-heading"><div><h2>Overview</h2><p>Your financial summary at a glance</p></div></div>
  <section class="cards">
-  <div class="card"><small>Total Income</small><strong class="green" id="sumIncome">₹0.00</strong></div>
-  <div class="card"><small>Total Expense</small><strong class="red" id="sumExpense">₹0.00</strong></div>
-  <div class="card"><small>Highest Expense</small><strong class="red" id="sumHighest">₹0.00</strong><span class="card-sub" id="sumHighestSub">—</span></div>
-  <div class="card"><small>Average Expense</small><strong id="sumAverage">₹0.00</strong><span class="card-sub" id="sumCountSub">0 transactions</span></div>
+  <div class="card"><small>Total Credit / Income</small><strong class="green" id="sumIncome">₹0.00</strong></div>
+  <div class="card"><small>Total Debit / Expenses</small><strong id="sumExpense">₹0.00</strong></div>
+  <div class="card"><small>Closing Balance</small><strong id="sumBalance">₹0.00</strong></div>
+  <div class="card"><small>Transactions</small><strong id="sumCount">0</strong></div>
  </section>
  <div class="panel">
   <div class="panel-head">
@@ -218,9 +220,9 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}td.num,
    <span id="mwPeriodSub">0 transactions</span>
   </div>
   <section class="cards">
-   <div class="card"><small>Total Income</small><strong class="green" id="mwIncome">₹0.00</strong></div>
-   <div class="card"><small>Total Expense</small><strong class="red" id="mwExpense">₹0.00</strong></div>
-   <div class="card"><small>Net Balance</small><strong id="mwNet">₹0.00</strong></div>
+   <div class="card"><small>Total Credit / Income</small><strong class="green" id="mwIncome">₹0.00</strong></div>
+   <div class="card"><small>Total Debit / Expenses</small><strong id="mwExpense">₹0.00</strong></div>
+   <div class="card"><small>Closing Balance</small><strong id="mwNet">₹0.00</strong></div>
    <div class="card"><small>Transactions</small><strong id="mwCount">0</strong></div>
   </section>
   <div class="report-subhead">Month-by-Month Summary</div>
@@ -258,10 +260,10 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}td.num,
    <span id="msPeriodSub">0 transactions</span>
   </div>
   <section class="cards">
-   <div class="card"><small>Total Income</small><strong class="green" id="msIncome">₹0.00</strong></div>
-   <div class="card"><small>Total Expense</small><strong class="red" id="msExpense">₹0.00</strong></div>
-   <div class="card"><small>Highest Expense</small><strong class="red" id="msHighest">₹0.00</strong><span class="card-sub" id="msHighestSub">—</span></div>
-   <div class="card"><small>Average Expense</small><strong id="msAverage">₹0.00</strong></div>
+   <div class="card"><small>Total Credit / Income</small><strong class="green" id="msIncome">₹0.00</strong></div>
+   <div class="card"><small>Total Debit / Expenses</small><strong id="msExpense">₹0.00</strong></div>
+   <div class="card"><small>Closing Balance</small><strong id="msBalance">₹0.00</strong></div>
+   <div class="card"><small>Transactions</small><strong id="msCount">0</strong></div>
   </section>
   <div class="report-subhead">Transactions in Selected Month</div>
   <div class="table-wrap"><table>
@@ -275,7 +277,7 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}td.num,
 <section class="page-view" id="page-delete" data-page="delete" hidden>
  <div class="panel">
   <div class="panel-head">
-   <div><h2>Delete Transactions</h2></div>
+   <div><h2>Edit / Delete Transactions</h2></div>
    <div class="panel-actions"><button class="secondary" type="button" id="refreshDelBtn">Refresh</button></div>
   </div>
   <div class="status-banner" id="deleteStatus" aria-live="polite" hidden></div>
@@ -304,7 +306,7 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}td.num,
  </div>
 </section>
 </main>
-<footer class="site-footer">&copy; 2005 Biswaranjan Sahoo</footer>
+<footer class="site-footer">&copy; 2026 Biswaranjan Sahoo</footer>
 <div class="modal-backdrop" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
  <div class="modal-card">
   <h3 id="confirmTitle">Confirm Delete</h3>
@@ -313,6 +315,25 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}td.num,
    <button type="button" class="secondary" id="confirmCancelBtn">Cancel</button>
    <button type="button" class="modal-danger" id="confirmOkBtn">Delete</button>
   </div>
+ </div>
+</div>
+<div class="modal-backdrop" id="editModal" hidden role="dialog" aria-modal="true" aria-labelledby="editTitle">
+ <div class="modal-card">
+  <h3 id="editTitle">Edit Transaction</h3>
+  <div class="status-banner" id="editStatus" aria-live="polite" hidden></div>
+  <form id="editForm">
+   <input type="hidden" id="editId">
+   <label for="editDate">Date</label><input id="editDate" type="date" required>
+   <label for="editParticulars">Particulars</label><input id="editParticulars" type="text" placeholder="e.g. Stationery, Fees received" required>
+   <label for="editByWhom">By whom was the expense/income made?</label><input id="editByWhom" type="text" placeholder="Enter person name" required>
+   <label for="editType">Transaction type</label>
+   <select id="editType"><option value="debit">Debit (Expense)</option><option value="credit">Credit (Income)</option></select>
+   <label for="editAmount">Amount (₹)</label><input id="editAmount" type="number" min="0.01" step="0.01" placeholder="Enter amount" required>
+   <div class="modal-actions">
+    <button type="button" class="secondary" id="editCancelBtn">Cancel</button>
+    <button type="submit" class="primary" id="editSaveBtn">Save changes</button>
+   </div>
+  </form>
  </div>
 </div>
 <script>
@@ -339,7 +360,6 @@ const formatMonthLabel=ym=>{
 let entries=[];
 let isLoading=false;
 let activePage='transactions';
-let selectorsInitialized=false;
 
 function showBanner(elId,msg,type='info'){
  const el=document.getElementById(elId);
@@ -372,60 +392,51 @@ function getNewestFirst(list){
 }
 
 function computeStats(list){
- let incomeP=0,expenseP=0,expenseCount=0,highestP=0,highestLabel='—';
+ let incomeP=0,expenseP=0;
  list.forEach(e=>{
   const amtP=e.amtP!==undefined?e.amtP:toPaise(e.amount);
-  if(e.type==='credit'){
-   incomeP+=amtP;
-  }else{
-   expenseP+=amtP;
-   expenseCount+=1;
-   if(amtP>highestP){
-    highestP=amtP;
-    highestLabel=e.particulars?`${e.particulars} (${e.date})`:e.date||'—';
-   }
-  }
+  if(e.type==='credit')incomeP+=amtP;
+  else expenseP+=amtP;
  });
- const avgP=expenseCount?Math.round(expenseP/expenseCount):0;
- return {incomeP,expenseP,expenseCount,highestP,highestLabel,avgP,netP:incomeP-expenseP};
+ return {incomeP,expenseP,netP:incomeP-expenseP};
+}
+
+function renderSummaryCards(ids,stats,count){
+ document.getElementById(ids.income).textContent=money(stats.incomeP);
+ document.getElementById(ids.expense).textContent=money(stats.expenseP);
+ const balEl=document.getElementById(ids.balance);
+ balEl.textContent=money(stats.netP);
+ balEl.className=stats.netP<0?'red':'green';
+ document.getElementById(ids.count).textContent=count;
 }
 
 function populateMonthSelect(sel){
- sel.innerHTML=MONTHS.map((name,idx)=>`<option value="${String(idx+1).padStart(2,'0')}">${name}</option>`).join('');
+ sel.innerHTML='<option value="">Select Month</option>'+MONTHS.map((name,idx)=>`<option value="${String(idx+1).padStart(2,'0')}">${name}</option>`).join('');
 }
 
 function syncYearSelectors(){
- const curYear=new Date().getFullYear();
- const years=new Set([curYear]);
- entries.forEach(e=>{
-  const y=Number(String(e.date||'').slice(0,4));
-  if(y>=2000&&y<=2100)years.add(y);
+ ['mwFromMonth','mwToMonth','msMonth'].forEach(id=>{
+  const sel=document.getElementById(id);
+  if(!sel.options.length)populateMonthSelect(sel);
  });
- const minY=Math.min(...years);
- const maxY=Math.max(...years,curYear);
- const yearList=[];
- for(let y=minY;y<=maxY;y++)yearList.push(y);
+
+ const years=new Set([2025,2026,2027,2028]);
+ getChronologicalWithBalance().forEach(e=>{
+  const m=String(e.date||'').match(/^(\d{4})-(\d{2})/);
+  if(m){
+   const y=Number(m[1]);
+   if(y>=2020&&y<=2100)years.add(y);
+  }
+ });
+ const yearList=[...years].sort((a,b)=>a-b);
 
  ['mwFromYear','mwToYear','msYear'].forEach(id=>{
   const sel=document.getElementById(id);
   const prev=sel.value;
-  sel.innerHTML=yearList.map(y=>`<option value="${y}">${y}</option>`).join('');
+  sel.innerHTML='<option value="">Select Year</option>'+yearList.map(y=>`<option value="${y}">${y}</option>`).join('');
   if(prev&&yearList.includes(Number(prev)))sel.value=prev;
+  else sel.value='';
  });
-
- if(!selectorsInitialized){
-  const asc=getChronologicalWithBalance();
-  const fallbackYm=todayLocal().slice(0,7);
-  const firstYm=asc.length?String(asc[0].date).slice(0,7):fallbackYm;
-  const lastYm=asc.length?String(asc[asc.length-1].date).slice(0,7):fallbackYm;
-  document.getElementById('mwFromYear').value=firstYm.slice(0,4);
-  document.getElementById('mwFromMonth').value=firstYm.slice(5,7);
-  document.getElementById('mwToYear').value=lastYm.slice(0,4);
-  document.getElementById('mwToMonth').value=lastYm.slice(5,7);
-  document.getElementById('msYear').value=lastYm.slice(0,4);
-  document.getElementById('msMonth').value=lastYm.slice(5,7);
-  if(asc.length)selectorsInitialized=true;
- }
 }
 
 function renderTxRows(tbodyId,rows,emptyMsg,withDelete=false){
@@ -437,8 +448,8 @@ function renderTxRows(tbodyId,rows,emptyMsg,withDelete=false){
  }
  rows.forEach(e=>{
   const tr=document.createElement('tr');
-  const delCell=withDelete?`<td data-label="Action" class="num"><button type="button" class="delete" data-id="${esc(e.id)}">Delete</button></td>`:'';
-  tr.innerHTML=`<td data-label="Date">${esc(e.date)}</td><td data-label="Particulars">${esc(e.particulars)}</td><td data-label="By whom">${esc(e.byWhom||'—')}</td><td data-label="Debit" class="num">${e.type==='debit'?money(e.amtP):'—'}</td><td data-label="Credit" class="num">${e.type==='credit'?money(e.amtP):'—'}</td><td data-label="Balance" class="num ${e.runningP<0?'red':'green'}">${money(e.runningP)}</td>${delCell}`;
+  const actionCell=withDelete?`<td data-label="Action" class="num"><div class="row-actions"><button type="button" class="edit-btn" data-id="${esc(e.id)}">Edit</button><button type="button" class="delete" data-id="${esc(e.id)}">Delete</button></div></td>`:'';
+  tr.innerHTML=`<td data-label="Date">${esc(e.date)}</td><td data-label="Particulars">${esc(e.particulars)}</td><td data-label="By whom">${esc(e.byWhom||'—')}</td><td data-label="Debit" class="num">${e.type==='debit'?money(e.amtP):'—'}</td><td data-label="Credit" class="num">${e.type==='credit'?money(e.amtP):'—'}</td><td data-label="Balance" class="num ${e.runningP<0?'red':'green'}">${money(e.runningP)}</td>${actionCell}`;
   body.appendChild(tr);
  });
 }
@@ -446,17 +457,13 @@ function renderTxRows(tbodyId,rows,emptyMsg,withDelete=false){
 function renderTransactionsPage(asc){
  const newest=getNewestFirst(asc);
  const stats=computeStats(asc);
- document.getElementById('sumIncome').textContent=money(stats.incomeP);
- document.getElementById('sumExpense').textContent=money(stats.expenseP);
- document.getElementById('sumHighest').textContent=money(stats.highestP);
- document.getElementById('sumHighestSub').textContent=stats.highestLabel;
- document.getElementById('sumAverage').textContent=money(stats.avgP);
- document.getElementById('sumCountSub').textContent=`${asc.length} transaction${asc.length===1?'':'s'}`;
+ renderSummaryCards({income:'sumIncome',expense:'sumExpense',balance:'sumBalance',count:'sumCount'},stats,asc.length);
  const emptyText=isLoading?'Loading transactions...':'No transactions found.';
  renderTxRows('txBody',newest,emptyText,false);
 }
 
 function getMonthRangeList(startYm,endYm){
+ if(!/^\d{4}-\d{2}$/.test(startYm)||!/^\d{4}-\d{2}$/.test(endYm))return [];
  const list=[];
  let [y,m]=startYm.split('-').map(Number);
  const [ey,em]=endYm.split('-').map(Number);
@@ -469,8 +476,16 @@ function getMonthRangeList(startYm,endYm){
 }
 
 function getMonthWiseData(asc){
- const rawFrom=`${document.getElementById('mwFromYear').value}-${document.getElementById('mwFromMonth').value}`;
- const rawTo=`${document.getElementById('mwToYear').value}-${document.getElementById('mwToMonth').value}`;
+ const fy=document.getElementById('mwFromYear').value;
+ const fm=document.getElementById('mwFromMonth').value;
+ const ty=document.getElementById('mwToYear').value;
+ const tm=document.getElementById('mwToMonth').value;
+ const isReady=/^\d{4}$/.test(fy)&&/^\d{2}$/.test(fm)&&/^\d{4}$/.test(ty)&&/^\d{2}$/.test(tm);
+ if(!isReady){
+  return {isReady:false,startYm:'',endYm:'',inRange:[],stats:{incomeP:0,expenseP:0,netP:0},months:[]};
+ }
+ const rawFrom=`${fy}-${fm}`;
+ const rawTo=`${ty}-${tm}`;
  const [startYm,endYm]=rawFrom<=rawTo?[rawFrom,rawTo]:[rawTo,rawFrom];
  const inRange=asc.filter(e=>{
   const ym=String(e.date||'').slice(0,7);
@@ -489,28 +504,36 @@ function getMonthWiseData(asc){
   const mData=monthMap.get(ym)||{count:0,incomeP:0,expenseP:0};
   return {ym,label:formatMonthLabel(ym),...mData,netP:mData.incomeP-mData.expenseP};
  });
- return {startYm,endYm,inRange,stats,months};
+ return {isReady:true,startYm,endYm,inRange,stats,months};
 }
 
 function getMonthlySummaryData(asc){
- const selectedYm=`${document.getElementById('msYear').value}-${document.getElementById('msMonth').value}`;
+ const y=document.getElementById('msYear').value;
+ const m=document.getElementById('msMonth').value;
+ if(!/^\d{4}$/.test(y)||!/^\d{2}$/.test(m)){
+  return {isReady:false,selectedYm:'',filtered:[],stats:{incomeP:0,expenseP:0,netP:0}};
+ }
+ const selectedYm=`${y}-${m}`;
  const filtered=asc.filter(e=>String(e.date||'').slice(0,7)===selectedYm);
- return {selectedYm,filtered,stats:computeStats(filtered)};
+ return {isReady:true,selectedYm,filtered,stats:computeStats(filtered)};
 }
 
 function renderMonthWisePage(asc){
- const {startYm,endYm,inRange,stats,months}=getMonthWiseData(asc);
- document.getElementById('mwPeriodTitle').textContent=startYm===endYm?formatMonthLabel(startYm):`${formatMonthLabel(startYm)} – ${formatMonthLabel(endYm)}`;
- document.getElementById('mwPeriodSub').textContent=`${inRange.length} transaction${inRange.length===1?'':'s'}`;
- document.getElementById('mwIncome').textContent=money(stats.incomeP);
- document.getElementById('mwExpense').textContent=money(stats.expenseP);
- const netEl=document.getElementById('mwNet');
- netEl.textContent=money(stats.netP);
- netEl.className=stats.netP<0?'red':'green';
- document.getElementById('mwCount').textContent=inRange.length;
-
+ const {isReady,startYm,endYm,inRange,stats,months}=getMonthWiseData(asc);
  const breakdownBody=document.getElementById('mwBreakdownBody');
  breakdownBody.innerHTML='';
+ if(!isReady){
+  document.getElementById('mwPeriodTitle').textContent='Select From & To Month';
+  document.getElementById('mwPeriodSub').textContent='Choose month and year';
+  renderSummaryCards({income:'mwIncome',expense:'mwExpense',balance:'mwNet',count:'mwCount'},stats,0);
+  breakdownBody.innerHTML='<tr><td colspan="5" class="empty">Please select From Month &amp; Year and To Month &amp; Year.</td></tr>';
+  renderTxRows('mwTxBody',[],'Please select From Month & Year and To Month & Year.',false);
+  return;
+ }
+ document.getElementById('mwPeriodTitle').textContent=startYm===endYm?formatMonthLabel(startYm):`${formatMonthLabel(startYm)} – ${formatMonthLabel(endYm)}`;
+ document.getElementById('mwPeriodSub').textContent=`${inRange.length} transaction${inRange.length===1?'':'s'}`;
+ renderSummaryCards({income:'mwIncome',expense:'mwExpense',balance:'mwNet',count:'mwCount'},stats,inRange.length);
+
  months.forEach(m=>{
   const tr=document.createElement('tr');
   tr.innerHTML=`<td data-label="Month">${esc(m.label)}</td><td data-label="Transactions" class="num">${m.count}</td><td data-label="Total Income" class="num green">${money(m.incomeP)}</td><td data-label="Total Expense" class="num red">${money(m.expenseP)}</td><td data-label="Net Balance" class="num ${m.netP<0?'red':'green'}">${money(m.netP)}</td>`;
@@ -521,19 +544,22 @@ function renderMonthWisePage(asc){
 }
 
 function renderMonthlySummaryPage(asc){
- const {selectedYm,filtered,stats}=getMonthlySummaryData(asc);
+ const {isReady,selectedYm,filtered,stats}=getMonthlySummaryData(asc);
+ if(!isReady){
+  document.getElementById('msPeriodTitle').textContent='Select Month & Year';
+  document.getElementById('msPeriodSub').textContent='Choose month and year';
+  renderSummaryCards({income:'msIncome',expense:'msExpense',balance:'msBalance',count:'msCount'},stats,0);
+  renderTxRows('msTxBody',[],'Please select a Month and Year above.',false);
+  return;
+ }
  document.getElementById('msPeriodTitle').textContent=formatMonthLabel(selectedYm);
  document.getElementById('msPeriodSub').textContent=`${filtered.length} transaction${filtered.length===1?'':'s'}`;
- document.getElementById('msIncome').textContent=money(stats.incomeP);
- document.getElementById('msExpense').textContent=money(stats.expenseP);
- document.getElementById('msHighest').textContent=money(stats.highestP);
- document.getElementById('msHighestSub').textContent=stats.highestLabel;
- document.getElementById('msAverage').textContent=money(stats.avgP);
+ renderSummaryCards({income:'msIncome',expense:'msExpense',balance:'msBalance',count:'msCount'},stats,filtered.length);
  renderTxRows('msTxBody',getNewestFirst(filtered),'No transactions found for this month.',false);
 }
 
 function renderDeletePage(asc){
- const emptyText=isLoading?'Loading transactions...':'No transactions available to delete.';
+ const emptyText=isLoading?'Loading transactions...':'No transactions available.';
  renderTxRows('delBody',getNewestFirst(asc),emptyText,true);
 }
 
@@ -546,6 +572,27 @@ function renderAll(){
  renderDeletePage(asc);
 }
 
+function normalizeDateStr(raw){
+ const s=String(raw||'').trim();
+ if(!s)return '';
+ const iso=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+ if(iso)return `${iso[1]}-${iso[2].padStart(2,'0')}-${iso[3].padStart(2,'0')}`;
+ const dmy=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+ if(dmy){
+  const p1=Number(dmy[1]),p2=Number(dmy[2]);
+  const yr=dmy[3].length===2?`20${dmy[3]}`:dmy[3];
+  const [day,mon]=p1>12?[p1,p2]:(p2>12?[p2,p1]:[p1,p2]);
+  return `${yr}-${String(mon).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+ }
+ if(/\b(19|20)\d{2}\b/.test(s)){
+  const d=new Date(s);
+  if(!Number.isNaN(d.getTime())){
+   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+ }
+ return s;
+}
+
 function parseGvizDate(cell){
  if(!cell)return '';
  const raw=cell.v;
@@ -554,21 +601,8 @@ function parseGvizDate(cell){
   if(m){
    return `${m[1]}-${String(Number(m[2])+1).padStart(2,'0')}-${String(Number(m[3])).padStart(2,'0')}`;
   }
-  if(/^\d{4}-\d{2}-\d{2}/.test(raw))return raw.slice(0,10);
  }
- const f=String(cell.f||raw||'').trim();
- if(/^\d{4}-\d{2}-\d{2}/.test(f))return f.slice(0,10);
- const dmy=f.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
- if(dmy){
-  const p1=Number(dmy[1]),p2=Number(dmy[2]);
-  const [day,mon]=p1>12?[p1,p2]:(p2>12?[p2,p1]:[p1,p2]);
-  return `${dmy[3]}-${String(mon).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
- }
- const d=new Date(f);
- if(!Number.isNaN(d.getTime())){
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
- }
- return f;
+ return normalizeDateStr(cell.f||raw||'');
 }
 
 function fetchViaGvizJsonp(){
@@ -639,7 +673,18 @@ async function apiGet(){
    const res=await fetch(`${endpoint}?t=${Date.now()}`,{redirect:'follow'});
    const data=await res.json();
    if(!data.ok)throw new Error(data.error||'Failed to load transactions');
-   entries=Array.isArray(data.entries)?data.entries:[];
+   const rawList=Array.isArray(data.entries)?data.entries:[];
+   entries=rawList.map(e=>({...e,date:normalizeDateStr(e.date)}));
+   if(entries.some(e=>e.date&&!/^\d{4}-\d{2}-\d{2}$/.test(e.date))){
+    try{
+     const sheetRows=await fetchViaGvizJsonp();
+     const byId=new Map(sheetRows.map(r=>[String(r.id),r.date]));
+     entries=entries.map((e,idx)=>({
+      ...e,
+      date:/^\d{4}-\d{2}-\d{2}$/.test(e.date)?e.date:(byId.get(String(e.id))||(sheetRows[idx]&&sheetRows[idx].date)||e.date)
+     }));
+    }catch{}
+   }
   }else{
    entries=await fetchViaGvizJsonp();
   }
@@ -766,7 +811,12 @@ function closeConfirm(result){
 confirmCancelBtn.addEventListener('click',()=>closeConfirm(false));
 confirmOkBtn.addEventListener('click',()=>closeConfirm(true));
 confirmModal.addEventListener('click',e=>{if(e.target===confirmModal)closeConfirm(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!confirmModal.hidden)closeConfirm(false)});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  if(!confirmModal.hidden)closeConfirm(false);
+  else if(!editModal.hidden)closeEditModal();
+ }
+});
 
 function askConfirm(message){
  confirmMessage.textContent=message;
@@ -775,7 +825,77 @@ function askConfirm(message){
  return new Promise(resolve=>{confirmResolver=resolve});
 }
 
+const editModal=document.getElementById('editModal');
+const editForm=document.getElementById('editForm');
+const editId=document.getElementById('editId');
+const editDate=document.getElementById('editDate');
+const editParticulars=document.getElementById('editParticulars');
+const editByWhom=document.getElementById('editByWhom');
+const editType=document.getElementById('editType');
+const editAmount=document.getElementById('editAmount');
+const editCancelBtn=document.getElementById('editCancelBtn');
+const editSaveBtn=document.getElementById('editSaveBtn');
+
+function openEditModal(item){
+ showBanner('editStatus','');
+ editId.value=String(item.id);
+ editDate.value=normalizeDateStr(item.date)||todayLocal();
+ editParticulars.value=item.particulars||'';
+ editByWhom.value=item.byWhom||'';
+ editType.value=item.type==='credit'?'credit':'debit';
+ editAmount.value=Number(item.amount||0).toFixed(2);
+ editSaveBtn.disabled=false;
+ editSaveBtn.textContent='Save changes';
+ editModal.hidden=false;
+ editParticulars.focus();
+}
+
+function closeEditModal(){
+ editModal.hidden=true;
+ showBanner('editStatus','');
+}
+
+editCancelBtn.addEventListener('click',closeEditModal);
+editModal.addEventListener('click',e=>{if(e.target===editModal)closeEditModal()});
+
+editForm.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const id=editId.value;
+ const particulars=editParticulars.value.trim();
+ const byWhom=editByWhom.value.trim();
+ const amount=Number(editAmount.value);
+ if(!id||!editDate.value||!particulars||!byWhom||!(amount>0)){
+  showBanner('editStatus','Please fill all fields with a valid amount greater than zero.','err');
+  return;
+ }
+ editSaveBtn.disabled=true;
+ editSaveBtn.textContent='Saving...';
+ showBanner('editStatus','');
+ try{
+  await apiPost({
+   action:'updateOne',
+   entry:{id,date:editDate.value,particulars,byWhom,type:editType.value==='credit'?'credit':'debit',amount}
+  });
+  await apiGet();
+  closeEditModal();
+  showBanner('deleteStatus','Transaction updated.','ok');
+ }catch(err){
+  const msg=/unknown action/i.test(err.message)?'Update not active on the server yet. Save the updated Code.gs and deploy a New version in Apps Script.':'Could not update transaction: '+err.message;
+  showBanner('editStatus',msg,'err');
+ }finally{
+  editSaveBtn.disabled=false;
+  editSaveBtn.textContent='Save changes';
+ }
+});
+
 document.getElementById('delBody').addEventListener('click',async event=>{
+ const editBtn=event.target.closest('.edit-btn');
+ if(editBtn){
+  const id=editBtn.getAttribute('data-id');
+  const target=entries.find(item=>String(item.id)===String(id));
+  if(target)openEditModal(target);
+  return;
+ }
  const btn=event.target.closest('.delete');
  if(!btn)return;
  const id=btn.getAttribute('data-id');
@@ -836,10 +956,10 @@ document.getElementById('exportTxCsvBtn').addEventListener('click',()=>{
  const stats=computeStats(asc);
  const rows=[
   ['Expense Report','All Transactions'],
-  ['Total Income (INR)',moneyPlain(stats.incomeP)],
-  ['Total Expense (INR)',moneyPlain(stats.expenseP)],
-  ['Highest Expense (INR)',moneyPlain(stats.highestP)],
-  ['Average Expense (INR)',moneyPlain(stats.avgP)],
+  ['Total Credit / Income (INR)',moneyPlain(stats.incomeP)],
+  ['Total Debit / Expenses (INR)',moneyPlain(stats.expenseP)],
+  ['Closing Balance (INR)',moneyPlain(stats.netP)],
+  ['Transactions',asc.length],
   [],
   ...buildLedgerCsvRows(getNewestFirst(asc))
  ];
@@ -848,14 +968,15 @@ document.getElementById('exportTxCsvBtn').addEventListener('click',()=>{
 
 document.getElementById('exportMwCsvBtn').addEventListener('click',()=>{
  const asc=getChronologicalWithBalance();
- const {startYm,endYm,inRange,stats,months}=getMonthWiseData(asc);
+ const {isReady,startYm,endYm,inRange,stats,months}=getMonthWiseData(asc);
+ if(!isReady){showBanner('globalNotice','Please select From and To month & year first.','err');return}
  if(!inRange.length){showBanner('globalNotice','No transactions found in the selected month range.','err');return}
  showBanner('globalNotice','');
  const rows=[
   ['Month-wise Report',`${formatMonthLabel(startYm)} to ${formatMonthLabel(endYm)}`],
-  ['Total Income (INR)',moneyPlain(stats.incomeP)],
-  ['Total Expense (INR)',moneyPlain(stats.expenseP)],
-  ['Net Balance (INR)',moneyPlain(stats.netP)],
+  ['Total Credit / Income (INR)',moneyPlain(stats.incomeP)],
+  ['Total Debit / Expenses (INR)',moneyPlain(stats.expenseP)],
+  ['Closing Balance (INR)',moneyPlain(stats.netP)],
   ['Transactions',inRange.length],
   [],
   ['Month','Transactions','Total Income (INR)','Total Expense (INR)','Net Balance (INR)'],
@@ -868,15 +989,16 @@ document.getElementById('exportMwCsvBtn').addEventListener('click',()=>{
 
 document.getElementById('exportMsCsvBtn').addEventListener('click',()=>{
  const asc=getChronologicalWithBalance();
- const {selectedYm,filtered,stats}=getMonthlySummaryData(asc);
+ const {isReady,selectedYm,filtered,stats}=getMonthlySummaryData(asc);
+ if(!isReady){showBanner('globalNotice','Please select a Month and Year first.','err');return}
  if(!filtered.length){showBanner('globalNotice','No transactions found for the selected month.','err');return}
  showBanner('globalNotice','');
  const rows=[
   ['Monthly Summary',formatMonthLabel(selectedYm)],
-  ['Total Income (INR)',moneyPlain(stats.incomeP)],
-  ['Total Expense (INR)',moneyPlain(stats.expenseP)],
-  ['Highest Expense (INR)',moneyPlain(stats.highestP)],
-  ['Average Expense (INR)',moneyPlain(stats.avgP)],
+  ['Total Credit / Income (INR)',moneyPlain(stats.incomeP)],
+  ['Total Debit / Expenses (INR)',moneyPlain(stats.expenseP)],
+  ['Closing Balance (INR)',moneyPlain(stats.netP)],
+  ['Transactions',filtered.length],
   [],
   ...buildLedgerCsvRows(getNewestFirst(filtered))
  ];
