@@ -38,10 +38,18 @@ function jsonOut_(obj) {
 }
 
 function formatDateCell_(val) {
-  if (val instanceof Date) {
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
     return Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
   }
-  return String(val || '').slice(0, 10);
+  const s = String(val || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  if (/\b(19|20)\d{2}\b/.test(s)) {
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+      return Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    }
+  }
+  return s.slice(0, 10);
 }
 
 function doGet() {
@@ -95,6 +103,29 @@ function doPost(e) {
       for (let i = rows.length - 1; i >= 1; i--) {
         if (String(rows[i][0] || (i + 1)) === targetId) {
           sheet.deleteRow(i + 1);
+          return jsonOut_({ ok: true });
+        }
+      }
+      return jsonOut_({ ok: false, error: 'Entry not found' });
+    }
+
+    if (payload.action === 'updateOne') {
+      const item = payload.entry || {};
+      const targetId = String(item.id || '');
+      const amount = Number(item.amount);
+      if (!targetId) return jsonOut_({ ok: false, error: 'Missing entry id' });
+      if (!(amount > 0)) return jsonOut_({ ok: false, error: 'Invalid amount' });
+      const rows = sheet.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        if (String(rows[i][0] || (i + 1)) === targetId) {
+          sheet.getRange(i + 1, 1, 1, 6).setValues([[
+            targetId,
+            String(item.date || ''),
+            String(item.particulars || ''),
+            String(item.byWhom || ''),
+            item.type === 'credit' ? 'credit' : 'debit',
+            Math.round(amount * 100) / 100
+          ]]);
           return jsonOut_({ ok: true });
         }
       }
