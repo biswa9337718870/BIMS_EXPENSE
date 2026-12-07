@@ -338,6 +338,7 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}td.num,
 </div>
 <script>
 const SPREADSHEET_ID='1bxIDb0FZ055y-300L5gJpTwz40MXJCd8aKlmEIwblWU';
+const PUBLISHED_CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vTmupYqOV42mWxY18KGTtkbV-81Luwvr-OcRycCTGFodOrNawalQRbhuBLz3hWjtxyiKjDwWb-CMMhp/pub?output=csv';
 const APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycbxaUc74FMjS09wnxR7cjmtuRNSRU2booSRl118CDseMW5fgraF9nRbRTX0DGanUr_Ei/exec';
 
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -663,6 +664,67 @@ function fetchViaGvizJsonp(){
  });
 }
 
+function parseCsvRows(text){
+ const rows=[];
+ let row=[],cell='',inQuotes=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i],next=text[i+1];
+  if(inQuotes){
+   if(ch==='"'&&next==='"'){cell+='"';i++}
+   else if(ch==='"')inQuotes=false;
+   else cell+=ch;
+  }else if(ch==='"'){inQuotes=true}
+  else if(ch===','){row.push(cell);cell=''}
+  else if(ch==='\n'||ch==='\r'){
+   if(ch==='\r'&&next==='\n')i++;
+   row.push(cell);
+   if(row.some(v=>v!==''))rows.push(row);
+   row=[];cell='';
+  }else{cell+=ch}
+ }
+ if(cell!==''||row.length){
+  row.push(cell);
+  if(row.some(v=>v!==''))rows.push(row);
+ }
+ return rows;
+}
+
+async function fetchViaPublishedCsv(){
+ const pubUrl=PUBLISHED_CSV_URL.trim();
+ if(!pubUrl)throw new Error('Published feed URL not configured');
+ const sep=pubUrl.includes('?')?'&':'?';
+ const res=await fetch(`${pubUrl}${sep}t=${Date.now()}`,{redirect:'follow'});
+ if(!res.ok)throw new Error('Could not reach published feed');
+ const grid=parseCsvRows(await res.text());
+ if(grid.length<2)return [];
+ const cols=grid[0].map(c=>String(c||'').trim().toLowerCase());
+ const idx=(...names)=>cols.findIndex(c=>names.some(n=>c===n||c.includes(n)));
+ const iId=idx('id');
+ const iDate=idx('date');
+ const iPart=idx('particulars','particular','description','item');
+ const iBy=idx('bywhom','by whom','person','name');
+ const iType=idx('type');
+ const iAmt=idx('amount');
+ const parsed=[];
+ for(let r=1;r<grid.length;r++){
+  const line=grid[r];
+  const val=i=>(i>=0&&i<line.length)?String(line[i]||'').trim():'';
+  const date=normalizeDateStr(val(iDate));
+  const particulars=val(iPart);
+  const byWhom=val(iBy);
+  const type=val(iType).toLowerCase()==='credit'||val(iType).toLowerCase()==='income'?'credit':'debit';
+  const amount=parseAmount(val(iAmt));
+  if(!date&&!particulars&&!(amount>0))continue;
+  parsed.push({id:val(iId)||String(r+1),date,particulars,byWhom,type,amount});
+ }
+ return parsed;
+}
+
+async function fetchFallbackFeed(){
+ try{return await fetchViaPublishedCsv()}catch{}
+ return fetchViaGvizJsonp();
+}
+
 async function apiGet(){
  isLoading=true;
  renderAll();
@@ -670,23 +732,27 @@ async function apiGet(){
  try{
   const endpoint=APPS_SCRIPT_URL.trim();
   if(endpoint){
-   const res=await fetch(`${endpoint}?t=${Date.now()}`,{redirect:'follow'});
-   const data=await res.json();
-   if(!data.ok)throw new Error(data.error||'Failed to load transactions');
-   const rawList=Array.isArray(data.entries)?data.entries:[];
-   entries=rawList.map(e=>({...e,date:normalizeDateStr(e.date)}));
-   if(entries.some(e=>e.date&&!/^\d{4}-\d{2}-\d{2}$/.test(e.date))){
-    try{
-     const sheetRows=await fetchViaGvizJsonp();
-     const byId=new Map(sheetRows.map(r=>[String(r.id),r.date]));
-     entries=entries.map((e,idx)=>({
-      ...e,
-      date:/^\d{4}-\d{2}-\d{2}$/.test(e.date)?e.date:(byId.get(String(e.id))||(sheetRows[idx]&&sheetRows[idx].date)||e.date)
-     }));
-    }catch{}
+   try{
+    const res=await fetch(`${endpoint}?t=${Date.now()}`,{redirect:'follow'});
+    const data=await res.json();
+    if(!data.ok)throw new Error(data.error||'Failed to load transactions');
+    const rawList=Array.isArray(data.entries)?data.entries:[];
+    entries=rawList.map(e=>({...e,date:normalizeDateStr(e.date)}));
+    if(entries.some(e=>e.date&&!/^\d{4}-\d{2}-\d{2}$/.test(e.date))){
+     try{
+      const sheetRows=await fetchFallbackFeed();
+      const byId=new Map(sheetRows.map(r=>[String(r.id),r.date]));
+      entries=entries.map((e,idx)=>({
+       ...e,
+       date:/^\d{4}-\d{2}-\d{2}$/.test(e.date)?e.date:(byId.get(String(e.id))||(sheetRows[idx]&&sheetRows[idx].date)||e.date)
+      }));
+     }catch{}
+    }
+   }catch(primaryErr){
+    entries=await fetchFallbackFeed();
    }
   }else{
-   entries=await fetchViaGvizJsonp();
+   entries=await fetchFallbackFeed();
   }
   showBanner('globalNotice','');
  }catch(err){
